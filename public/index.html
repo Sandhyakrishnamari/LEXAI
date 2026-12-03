@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LexAI India — Legal Guidance</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=DM+Sans:wght@300;400;500&family=Noto+Sans+Tamil:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#C9A84C;--gold-dim:#9A7B35;--gold-glow:rgba(201,168,76,0.12);
+  --bg-deep:#0C0E13;--bg-panel:#12151B;--bg-card:#181C24;--bg-input:#1C2030;
+  --border:rgba(201,168,76,0.2);--border-sub:rgba(255,255,255,0.06);
+  --text-1:#E8E4D9;--text-2:#8A8880;--text-3:#5A5856;
+  --user-bg:#1A2537;--ai-bg:#161A22;
+  --blue-bg:rgba(74,127,165,0.1);--blue-text:#7CB3D4;
+  --green-bg:rgba(58,138,90,0.1);--green-text:#6DC49A;
+  --orange-bg:rgba(196,119,58,0.1);--orange-text:#E0A06A;
+  --red-bg:rgba(165,74,74,0.1);--red-text:#D47C7C;
+  --purple-bg:rgba(122,90,201,0.1);--purple-text:#B09AE8;
+  --doc-bg:#0F1820;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg-deep);color:var(--text-1);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:0 1.4rem;height:54px;border-bottom:1px solid var(--border-sub);background:var(--bg-panel);flex-shrink:0;gap:.75rem}
+.logo{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.logo-text{font-family:'Playfair Display',serif;font-size:18px;font-weight:600;color:var(--gold)}
+.logo-sub{font-size:9.5px;color:var(--text-3);letter-spacing:.1em;text-transform:uppercase}
+.top-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.state-select{font-size:12px;background:var(--bg-card);border:1px solid var(--border-sub);color:var(--text-2);padding:4px 9px;border-radius:6px;cursor:pointer;outline:none}
+.state-select option{background:var(--bg-card)}
+.ctrl-btn{font-size:12px;padding:4px 11px;border:1px solid var(--border-sub);border-radius:20px;color:var(--text-2);cursor:pointer;transition:all .15s;background:none}
+.ctrl-btn:hover{border-color:var(--border);color:var(--gold);background:var(--gold-glow)}
+.lang-toggle{display:flex;border:1px solid var(--border-sub);border-radius:20px;overflow:hidden}
+.lang-btn{font-size:12px;padding:4px 11px;cursor:pointer;color:var(--text-2);transition:all .15s}
+.lang-btn.active{background:var(--gold);color:#0C0E13;font-weight:500}
+.server-status{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-3);padding:3px 9px;border:1px solid var(--border-sub);border-radius:20px}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--red-text);transition:background .3s}
+.status-dot.online{background:var(--green-text)}
+.layout{display:flex;flex:1;overflow:hidden}
+.sidebar{width:205px;background:var(--bg-panel);border-right:1px solid var(--border-sub);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+.sb-sec{padding:.85rem 0}
+.sb-title{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);padding:0 1.1rem .6rem}
+.sb-item{display:flex;align-items:center;gap:8px;padding:.52rem 1.1rem;font-size:12.5px;color:var(--text-2);cursor:pointer;transition:all .15s;border-left:2px solid transparent}
+.sb-item:hover{background:rgba(255,255,255,0.03);color:var(--text-1)}
+.sb-item.active{color:var(--gold);border-left-color:var(--gold);background:var(--gold-glow)}
+.sb-dot{width:5px;height:5px;border-radius:50%;background:currentColor;flex-shrink:0}
+.sb-div{height:1px;background:var(--border-sub);margin:.5rem 1.1rem}
+.mode-btn{display:flex;align-items:center;gap:8px;padding:.55rem 1.1rem;font-size:12.5px;color:var(--text-2);cursor:pointer;transition:all .15s}
+.mode-btn:hover{background:rgba(255,255,255,0.03);color:var(--text-1)}
+.mode-btn.active{color:var(--blue-text);background:var(--blue-bg)}
+.mode-icon{font-size:13px;width:15px;text-align:center}
+.notice{margin:.75rem 1rem;padding:.65rem;border:1px solid var(--border);border-radius:6px;background:rgba(201,168,76,0.04)}
+.notice strong{font-size:9.5px;color:var(--gold-dim);text-transform:uppercase;letter-spacing:.1em;display:block;margin-bottom:3px}
+.notice p{font-size:10.5px;color:var(--text-3);line-height:1.5}
+.chat-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.ctx-bar{padding:.5rem 1.4rem;background:var(--bg-panel);border-bottom:1px solid var(--border-sub);display:flex;align-items:center;gap:.6rem;flex-shrink:0;flex-wrap:wrap}
+.ctx-tag{font-size:11px;padding:2px 8px;border-radius:4px}
+.ctx-tag.area{background:var(--blue-bg);color:var(--blue-text)}
+.ctx-tag.state{background:var(--green-bg);color:var(--green-text)}
+.ctx-tag.mode{background:var(--purple-bg);color:var(--purple-text)}
+.ctx-tag.lang{background:var(--orange-bg);color:var(--orange-text)}
+.messages{flex:1;overflow-y:auto;padding:1.4rem 1.4rem 1rem;display:flex;flex-direction:column;gap:1.1rem;scrollbar-width:thin;scrollbar-color:var(--bg-card) transparent}
+.messages::-webkit-scrollbar{width:3px}
+.messages::-webkit-scrollbar-thumb{background:var(--bg-card);border-radius:2px}
+.welcome{text-align:center;padding:2rem 1.5rem;max-width:560px;margin:auto}
+.seal{width:50px;height:50px;margin:0 auto 1.25rem;border:1.5px solid var(--gold-dim);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.welcome h2{font-family:'Playfair Display',serif;font-size:19px;margin-bottom:.5rem}
+.welcome .sub{font-size:13px;color:var(--text-2);line-height:1.65;margin-bottom:1.4rem}
+.chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.chip{font-size:11.5px;padding:5px 12px;border:1px solid var(--border);border-radius:20px;color:var(--text-2);cursor:pointer;transition:all .15s;background:var(--bg-card)}
+.chip:hover{border-color:var(--gold-dim);color:var(--gold);background:var(--gold-glow)}
+.msg{display:flex;gap:9px;max-width:840px}
+.msg.user{flex-direction:row-reverse;margin-left:auto}
+.av{width:27px;height:27px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;margin-top:2px}
+.av.ai{background:var(--gold-glow);border:1px solid var(--border);color:var(--gold);font-family:'Playfair Display',serif;font-weight:600}
+.av.user{background:var(--blue-bg);border:1px solid rgba(74,127,165,.3);color:var(--blue-text)}
+.bubble{padding:.75rem .95rem;border-radius:10px;font-size:13.5px;line-height:1.72;max-width:700px}
+.bubble.ai{background:var(--ai-bg);border:1px solid var(--border-sub);border-top-left-radius:2px}
+.bubble.user{background:var(--user-bg);border:1px solid rgba(74,127,165,.2);border-top-right-radius:2px}
+.bubble p{margin-bottom:.4rem}
+.bubble p:last-child{margin-bottom:0}
+.bubble ul,.bubble ol{padding-left:1.2rem;margin-bottom:.45rem}
+.bubble li{margin-bottom:.2rem}
+.ls{margin:.75rem 0 .35rem;padding:.6rem .8rem;border-radius:7px;border-left:3px solid}
+.ls.why{border-color:var(--gold);background:rgba(201,168,76,0.06)}
+.ls.scenario{border-color:var(--blue-text);background:var(--blue-bg)}
+.ls.rights{border-color:var(--green-text);background:var(--green-bg)}
+.ls.steps{border-color:var(--orange-text);background:var(--orange-bg)}
+.ls.warning{border-color:var(--red-text);background:var(--red-bg)}
+.ls-label{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;font-weight:500;margin-bottom:.35rem;opacity:.85}
+.ls.why .ls-label{color:var(--gold)}
+.ls.scenario .ls-label{color:var(--blue-text)}
+.ls.rights .ls-label{color:var(--green-text)}
+.ls.steps .ls-label{color:var(--orange-text)}
+.ls.warning .ls-label{color:var(--red-text)}
+.ls-body{font-size:13px;line-height:1.65}
+.ls-body ul{padding-left:1.1rem;margin-top:.3rem}
+.ls-body li{margin-bottom:.2rem}
+.law-tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:3px;background:rgba(201,168,76,0.1);color:var(--gold-dim);border:1px solid var(--border);margin:2px 3px 2px 0}
+.tag-row{margin:.6rem 0 .25rem;display:flex;flex-wrap:wrap}
+.disc{margin-top:.7rem;padding-top:.6rem;border-top:1px solid var(--border-sub);font-size:11.5px;color:var(--text-3);font-style:italic}
+.doc-preview{background:var(--doc-bg);border:1px solid var(--border);border-radius:8px;margin-top:.7rem;overflow:hidden}
+.doc-head{padding:.55rem .95rem;background:rgba(201,168,76,0.07);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.doc-title{font-size:12px;color:var(--gold);font-weight:500}
+.copy-btn{font-size:11px;padding:3px 10px;border:1px solid var(--border);border-radius:4px;color:var(--text-2);cursor:pointer;background:none;transition:all .15s}
+.copy-btn:hover{color:var(--gold)}
+.doc-body{padding:.95rem;font-family:monospace;font-size:11.5px;color:var(--text-2);white-space:pre-wrap;max-height:300px;overflow-y:auto;line-height:1.6}
+.typing{display:flex;gap:4px;align-items:center;padding:.85rem .95rem}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--gold-dim);animation:pulse 1.2s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:.2s}
+.dot:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,80%,100%{opacity:.3;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+.input-bar{padding:.8rem 1.4rem .95rem;background:var(--bg-panel);border-top:1px solid var(--border-sub);flex-shrink:0}
+.input-wrap{display:flex;gap:8px;align-items:flex-end;background:var(--bg-input);border:1px solid var(--border-sub);border-radius:10px;padding:.55rem .65rem;transition:border-color .2s}
+.input-wrap:focus-within{border-color:var(--gold-dim)}
+#inp{flex:1;background:none;border:none;outline:none;font-family:'DM Sans',sans-serif;font-size:13.5px;color:var(--text-1);resize:none;max-height:100px;line-height:1.5;padding:2px 0}
+#inp::placeholder{color:var(--text-3)}
+.send-btn{width:31px;height:31px;border-radius:6px;border:none;background:var(--gold);color:#0C0E13;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.send-btn:hover{background:#DDB85A;transform:scale(1.04)}
+.send-btn:disabled{background:var(--bg-card);color:var(--text-3);cursor:not-allowed;transform:none}
+.input-foot{display:flex;align-items:center;justify-content:space-between;margin-top:.4rem;padding:0 .2rem}
+.mode-tags{display:flex;gap:5px;flex-wrap:wrap}
+.mt{font-size:11px;padding:3px 9px;border-radius:4px;border:1px solid var(--border-sub);color:var(--text-3);cursor:pointer;transition:all .15s}
+.mt:hover,.mt.active{border-color:var(--border);color:var(--purple-text);background:var(--purple-bg)}
+.hint{font-size:11px;color:var(--text-3)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:100}
+.overlay.open{display:flex}
+.modal{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;width:510px;max-width:94vw;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-head{padding:.95rem 1.2rem;border-bottom:1px solid var(--border-sub);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{font-family:'Playfair Display',serif;font-size:15px;color:var(--gold)}
+.m-close{background:none;border:none;color:var(--text-2);font-size:17px;cursor:pointer;padding:0 3px}
+.modal-body{padding:1.2rem;overflow-y:auto;flex:1}
+.doc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dtc{padding:.7rem .9rem;border:1px solid var(--border-sub);border-radius:8px;cursor:pointer;transition:all .15s}
+.dtc:hover{border-color:var(--border);background:var(--gold-glow)}
+.dtc.sel{border-color:var(--gold);background:var(--gold-glow)}
+.dtc-icon{font-size:18px;margin-bottom:.25rem}
+.dtc-name{font-size:13px;font-weight:500;color:var(--text-1)}
+.dtc-desc{font-size:11px;color:var(--text-3);margin-top:2px}
+.modal-btn{width:100%;margin-top:1rem;padding:.65rem;background:var(--gold);color:#0C0E13;border:none;border-radius:7px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s}
+.modal-btn:hover{background:#DDB85A}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <svg width="27" height="27" viewBox="0 0 28 28" fill="none">
+      <circle cx="14" cy="14" r="13" stroke="#C9A84C" stroke-width="1"/>
+      <path d="M8 9.5L14 6.5L20 9.5V13.5C20 17.5 14 21 14 21C14 21 8 17.5 8 13.5Z" stroke="#C9A84C" stroke-width="1" fill="rgba(201,168,76,0.08)"/>
+      <text x="14" y="16.5" text-anchor="middle" fill="#C9A84C" font-size="6.5" font-family="serif" font-weight="600">IA</text>
+    </svg>
+    <div>
+      <div class="logo-text">LexAI India</div>
+      <div class="logo-sub">Legal Intelligence · NLP</div>
+    </div>
+  </div>
+  <div class="top-controls">
+    <select class="state-select" id="stateSelect" onchange="setLoc(this.value)">
+      <option value="Tamil Nadu">📍 Tamil Nadu</option>
+      <option value="Maharashtra">📍 Maharashtra</option>
+      <option value="Karnataka">📍 Karnataka</option>
+      <option value="Delhi">📍 Delhi</option>
+      <option value="West Bengal">📍 West Bengal</option>
+      <option value="Gujarat">📍 Gujarat</option>
+      <option value="Rajasthan">📍 Rajasthan</option>
+      <option value="Uttar Pradesh">📍 Uttar Pradesh</option>
+      <option value="Kerala">📍 Kerala</option>
+      <option value="Andhra Pradesh">📍 Andhra Pradesh</option>
+      <option value="Telangana">📍 Telangana</option>
+    </select>
+    <button class="ctrl-btn" onclick="openModal()">📄 Generate Document</button>
+    <div class="lang-toggle">
+      <div class="lang-btn active" id="lEn" onclick="setLang('en')">EN</div>
+      <div class="lang-btn" id="lTa" onclick="setLang('ta')">தமிழ்</div>
+    </div>
+    <div class="server-status">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusTxt">Checking…</span>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="sb-sec">
+      <div class="sb-title">Practice Areas</div>
+      <div class="sb-item active" onclick="setArea(this,'Contract Law')"><span class="sb-dot"></span>Contract Law</div>
+      <div class="sb-item" onclick="setArea(this,'Employment Law')"><span class="sb-dot"></span>Employment Law</div>
+      <div class="sb-item" onclick="setArea(this,'Property & Real Estate')"><span class="sb-dot"></span>Property & Real Estate</div>
+      <div class="sb-item" onclick="setArea(this,'Consumer Rights')"><span class="sb-dot"></span>Consumer Rights</div>
+      <div class="sb-item" onclick="setArea(this,'Family Law')"><span class="sb-dot"></span>Family Law</div>
+      <div class="sb-item" onclick="setArea(this,'Criminal Law (IPC/CrPC)')"><span class="sb-dot"></span>Criminal Law (IPC)</div>
+      <div class="sb-item" onclick="setArea(this,'Corporate & Company Law')"><span class="sb-dot"></span>Corporate Law</div>
+      <div class="sb-item" onclick="setArea(this,'RTI & Fundamental Rights')"><span class="sb-dot"></span>RTI & Rights</div>
+      <div class="sb-item" onclick="setArea(this,'Cyber Law (IT Act 2000)')"><span class="sb-dot"></span>Cyber Law (IT Act)</div>
+      <div class="sb-item" onclick="setArea(this,'Tax & GST Law')"><span class="sb-dot"></span>Tax & GST</div>
+    </div>
+    <div class="sb-div"></div>
+    <div class="sb-sec">
+      <div class="sb-title">AI Reasoning Mode</div>
+      <div class="mode-btn active" id="mb-explain" onclick="setMode(this,'explain')"><span class="mode-icon">💡</span>Explain</div>
+      <div class="mode-btn" id="mb-scenario" onclick="setMode(this,'scenario')"><span class="mode-icon">🧠</span>Scenario Reasoning</div>
+      <div class="mode-btn" id="mb-xai" onclick="setMode(this,'xai')"><span class="mode-icon">📊</span>Explainable AI</div>
+      <div class="mode-btn" id="mb-rights" onclick="setMode(this,'rights')"><span class="mode-icon">⚖️</span>Know Your Rights</div>
+    </div>
+    <div class="sb-div"></div>
+    <div class="notice">
+      <strong>⚠ Disclaimer</strong>
+      <p>General information under Indian law only. Not legal advice. Consult a licensed advocate for your matter.</p>
+    </div>
+  </div>
+
+  <div class="chat-area">
+    <div class="ctx-bar">
+      <span style="font-size:10.5px;color:var(--text-3)">Active:</span>
+      <span class="ctx-tag area" id="tArea">Contract Law</span>
+      <span class="ctx-tag state" id="tState">Tamil Nadu</span>
+      <span class="ctx-tag mode" id="tMode">Explain</span>
+      <span class="ctx-tag lang" id="tLang">English</span>
+      <button style="margin-left:auto;background:none;border:1px solid var(--border-sub);color:var(--text-3);font-size:10.5px;padding:2px 8px;border-radius:4px;cursor:pointer" onclick="clearChat()">Clear</button>
+    </div>
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="seal">
+          <svg width="21" height="21" viewBox="0 0 22 22" fill="none">
+            <path d="M11 1.5L2 6v4.5c0 4.9 3.5 9.5 9 10.75C16.5 20 20 15.4 20 10.5V6L11 1.5z" stroke="#C9A84C" stroke-width="1.1" fill="rgba(201,168,76,0.08)"/>
+            <path d="M7.5 11l2.5 2.5 4.5-4.5" stroke="#C9A84C" stroke-width="1.1" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <h2>LexAI India — உங்கள் சட்ட வழிகாட்டி</h2>
+        <p class="sub">India-specific legal guidance with NLP. Ask in English or Tamil. Covers IPC, CrPC, Consumer Protection Act 2019, RTI, IT Act 2000, property, employment, family law &amp; more.</p>
+        <div class="chips">
+          <div class="chip" onclick="useP('My landlord is not returning my security deposit in Tamil Nadu. What can I do?')">🏠 Landlord deposit issue</div>
+          <div class="chip" onclick="useP('My employer has not paid salary for 2 months. What are my rights?')">💼 Unpaid salary rights</div>
+          <div class="chip" onclick="useP('என் நுகர்வோர் உரிமைகள் என்ன? ஒரு நிறுவனம் என்னை ஏமாற்றியது.')">நுகர்வோர் உரிமைகள்</div>
+          <div class="chip" onclick="useP('How do I file an RTI application in Tamil Nadu?')">📋 RTI filing guide</div>
+          <div class="chip" onclick="useP('Explain Section 498A IPC with a real-life scenario.')">⚖️ Section 498A scenario</div>
+          <div class="chip" onclick="useP('What are the steps to register a property in Tamil Nadu?')">📜 Property registration</div>
+        </div>
+      </div>
+    </div>
+    <div class="input-bar">
+      <div class="input-wrap">
+        <textarea id="inp" rows="1" placeholder="Ask your legal question in English or Tamil…" onkeydown="handleKey(event)" oninput="autoH(this)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="send()">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M1 13L13 7L1 1V5.5L9 7L1 8.5V13Z" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div class="input-foot">
+        <div class="mode-tags">
+          <span class="mt active" id="qt-explain" onclick="qMode(this,'explain')">💡 Explain</span>
+          <span class="mt" id="qt-scenario" onclick="qMode(this,'scenario')">🧠 Scenario</span>
+          <span class="mt" id="qt-xai" onclick="qMode(this,'xai')">📊 Why this law</span>
+          <span class="mt" id="qt-rights" onclick="qMode(this,'rights')">⚖️ My rights</span>
+        </div>
+        <span class="hint">Shift+Enter for new line</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DOC MODAL -->
+<div class="overlay" id="docModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>📄 Legal Document Generator</h3>
+      <button class="m-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-2);margin-bottom:1rem">Select a document type to generate an Indian legal template.</p>
+      <div class="doc-grid">
+        <div class="dtc sel" onclick="pickDoc(this,'rent_agreement')"><div class="dtc-icon">🏠</div><div class="dtc-name">Rent Agreement</div><div class="dtc-desc">11-month residential lease</div></div>
+        <div class="dtc" onclick="pickDoc(this,'nda')"><div class="dtc-icon">🤝</div><div class="dtc-name">NDA</div><div class="dtc-desc">Non-Disclosure Agreement</div></div>
+        <div class="dtc" onclick="pickDoc(this,'legal_notice')"><div class="dtc-icon">⚖️</div><div class="dtc-name">Legal Notice</div><div class="dtc-desc">Formal demand / notice</div></div>
+        <div class="dtc" onclick="pickDoc(this,'employment_offer')"><div class="dtc-icon">💼</div><div class="dtc-name">Employment Offer Letter</div><div class="dtc-desc">Job offer under Indian law</div></div>
+        <div class="dtc" onclick="pickDoc(this,'affidavit')"><div class="dtc-icon">📋</div><div class="dtc-name">Affidavit</div><div class="dtc-desc">General sworn statement</div></div>
+        <div class="dtc" onclick="pickDoc(this,'consumer_complaint')"><div class="dtc-icon">📢</div><div class="dtc-name">Consumer Complaint</div><div class="dtc-desc">District Consumer Forum</div></div>
+      </div>
+      <button class="modal-btn" onclick="genDoc()">Generate Document →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Config — change this to your backend URL ──────────────────
+const API_BASE = '/api';
+
+let hist=[], lang='en', state='Tamil Nadu', area='Contract Law', mode='explain', selDoc='rent_agreement';
+
+// ── Server health check ───────────────────────────────────────
+async function checkHealth(){
+  try{
+    const r = await fetch(API_BASE+'/health', {signal: AbortSignal.timeout(3000)});
+    const d = await r.json();
+    if(d.status === 'ok'){
+      document.getElementById('statusDot').classList.add('online');
+      document.getElementById('statusTxt').textContent = 'Server online';
+    }
+  }catch(e){
+    document.getElementById('statusTxt').textContent = 'Server offline';
+  }
+}
+checkHealth();
+setInterval(checkHealth, 30000);
+
+// ── State ─────────────────────────────────────────────────────
+function setLang(l){
+  lang=l;
+  document.getElementById('lEn').classList.toggle('active',l==='en');
+  document.getElementById('lTa').classList.toggle('active',l==='ta');
+  document.getElementById('tLang').textContent=l==='ta'?'தமிழ்':'English';
+}
+function setLoc(s){state=s;document.getElementById('tState').textContent=s;}
+function setArea(el,a){
+  document.querySelectorAll('.sb-item').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');area=a;document.getElementById('tArea').textContent=a;
+}
+function setMode(el,m){
+  document.querySelectorAll('.mode-btn').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');mode=m;
+  const L={explain:'Explain',scenario:'Scenario',xai:'Why This Law',rights:'Know Rights'};
+  document.getElementById('tMode').textContent=L[m];
+  document.querySelectorAll('.mt').forEach(x=>x.classList.remove('active'));
+  const q=document.getElementById('qt-'+m);if(q)q.classList.add('active');
+}
+function qMode(el,m){setMode(document.getElementById('mb-'+m),m);}
+function useP(t){document.getElementById('inp').value=t;autoH(document.getElementById('inp'));send();}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}}
+function autoH(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,100)+'px';}
+function openModal(){document.getElementById('docModal').classList.add('open');}
+function closeModal(){document.getElementById('docModal').classList.remove('open');}
+function pickDoc(el,t){document.querySelectorAll('.dtc').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');selDoc=t;}
+function clearChat(){
+  hist=[];
+  const c=document.getElementById('messages');
+  c.innerHTML='<div class="welcome" id="welcome"><div class="seal"><svg width="21" height="21" viewBox="0 0 22 22" fill="none"><path d="M11 1.5L2 6v4.5c0 4.9 3.5 9.5 9 10.75C16.5 20 20 15.4 20 10.5V6L11 1.5z" stroke="#C9A84C" stroke-width="1.1" fill="rgba(201,168,76,0.08)"/><path d="M7.5 11l2.5 2.5 4.5-4.5" stroke="#C9A84C" stroke-width="1.1" stroke-linecap="round"/></svg></div><h2 style="font-family:\'Playfair Display\',serif;font-size:18px;margin-bottom:.4rem">Chat cleared</h2><p style="font-size:13px;color:var(--text-2)">Start a new query below.</p></div>';
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ── API calls → backend ───────────────────────────────────────
+async function callBackend(endpoint, body){
+  const r = await fetch(API_BASE + endpoint, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  const d = await r.json();
+  if(!r.ok) throw new Error(d.error || 'Server error '+r.status);
+  return d;
+}
+
+// ── Markdown / tag parser ─────────────────────────────────────
+function mdi(t){
+  return t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+          .replace(/\*(.+?)\*/g,'<em>$1</em>')
+          .replace(/`(.+?)`/g,'<code style="background:rgba(255,255,255,0.07);padding:1px 5px;border-radius:3px;font-size:12px">$1</code>');
+}
+function parse(text){
+  let html='';
+  const lines=text.split('\n');
+  let inUl=false,inOl=false;
+  function closeL(){if(inUl){html+='</ul>';inUl=false;}if(inOl){html+='</ol>';inOl=false;}}
+  for(let i=0;i<lines.length;i++){
+    let line=lines[i].trim();
+    const tagMap={
+      '[WHY_LAW]':  ['why',  '⚖️ Why This Law Applies'],
+      '[SCENARIO]': ['scenario','🧠 Real-Life Scenario'],
+      '[RIGHTS]':   ['rights','✅ Your Rights'],
+      '[STEPS]':    ['steps', '📋 Steps to Take'],
+      '[WARNING]':  ['warning','⚠️ Important Warning'],
+    };
+    let matched=false;
+    for(const [tag,[cls,lbl]] of Object.entries(tagMap)){
+      if(line.startsWith(tag)){
+        closeL();
+        html+=`<div class="ls ${cls}"><div class="ls-label">${lbl}</div><div class="ls-body">${mdi(line.replace(tag,'').trim())}</div></div>`;
+        matched=true;break;
+      }
+    }
+    if(matched) continue;
+    if(line.startsWith('[LAWS]')){closeL();const tags=line.replace('[LAWS]','').trim();html+=`<div class="tag-row">${tags.split(',').map(t=>`<span class="law-tag">${t.trim()}</span>`).join('')}</div>`;continue;}
+    if(line.match(/^#{1,3}\s+/)){closeL();html+=`<p style="font-weight:500;color:var(--gold);margin:.65rem 0 .3rem;font-size:13.5px">${mdi(line.replace(/^#+\s+/,''))}</p>`;continue;}
+    const ulM=line.match(/^[-•*]\s+(.*)/);const olM=line.match(/^\d+\.\s+(.*)/);
+    if(ulM){if(inOl){html+='</ol>';inOl=false;}if(!inUl){html+='<ul>';inUl=true;}html+=`<li>${mdi(ulM[1])}</li>`;continue;}
+    if(olM){if(inUl){html+='</ul>';inUl=false;}if(!inOl){html+='<ol>';inOl=true;}html+=`<li>${mdi(olM[1])}</li>`;continue;}
+    closeL();if(line) html+=`<p>${mdi(line)}</p>`;
+  }
+  closeL();
+  html+=`<div class="disc">General legal information under Indian law. Consult a licensed advocate for personalised advice.</div>`;
+  return html;
+}
+
+// ── UI helpers ────────────────────────────────────────────────
+function addUserMsg(text){
+  const w=document.getElementById('welcome');if(w)w.remove();
+  const c=document.getElementById('messages');
+  const m=document.createElement('div');m.className='msg user';
+  m.innerHTML=`<div class="av user">You</div><div class="bubble user">${esc(text)}</div>`;
+  c.appendChild(m);c.scrollTop=c.scrollHeight;
+}
+function addAIMsg(text){
+  const c=document.getElementById('messages');
+  const m=document.createElement('div');m.className='msg ai';
+  m.innerHTML=`<div class="av ai">L</div><div class="bubble ai">${parse(text)}</div>`;
+  c.appendChild(m);c.scrollTop=c.scrollHeight;
+}
+function addDocMsg(text,name,st){
+  const c=document.getElementById('messages');
+  const m=document.createElement('div');m.className='msg ai';
+  m.innerHTML=`<div class="av ai">L</div><div class="bubble ai">
+    <p style="font-size:11.5px;color:var(--text-2);margin-bottom:.5rem">Template generated · ${esc(st)}</p>
+    <div class="doc-preview"><div class="doc-head"><span class="doc-title">📄 ${esc(name)}</span><button class="copy-btn" onclick="cpDoc(this)">Copy</button></div><div class="doc-body">${esc(text)}</div></div>
+    <div class="disc">Template only — have it reviewed by a licensed advocate before execution.</div>
+  </div>`;
+  c.appendChild(m);c.scrollTop=c.scrollHeight;
+}
+function cpDoc(btn){navigator.clipboard.writeText(btn.closest('.doc-preview').querySelector('.doc-body').textContent);btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy',2000);}
+function showTyping(){
+  const c=document.getElementById('messages');
+  const w=document.createElement('div');w.className='msg ai';w.id='tw';
+  w.innerHTML=`<div class="av ai">L</div><div class="bubble ai"><div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  c.appendChild(w);c.scrollTop=c.scrollHeight;
+}
+function rmTyping(){const e=document.getElementById('tw');if(e)e.remove();}
+
+// ── Send chat ─────────────────────────────────────────────────
+async function send(){
+  const inp=document.getElementById('inp');
+  const text=inp.value.trim();if(!text)return;
+  const btn=document.getElementById('sendBtn');
+  btn.disabled=true;inp.value='';inp.style.height='auto';
+  addUserMsg(text);
+  hist.push({role:'user',content:text});
+  showTyping();
+  try{
+    const d = await callBackend('/chat',{messages:hist,lang,state,area,mode});
+    rmTyping();
+    hist.push({role:'assistant',content:d.reply});
+    addAIMsg(d.reply);
+  }catch(e){
+    rmTyping();
+    addAIMsg('⚠️ '+e.message);
+  }
+  btn.disabled=false;inp.focus();
+}
+
+// ── Generate document ─────────────────────────────────────────
+async function genDoc(){
+  closeModal();
+  const names={rent_agreement:'Residential Rent Agreement (11-Month)',nda:'Non-Disclosure Agreement',legal_notice:'Legal Notice',employment_offer:'Employment Offer Letter',affidavit:'General Affidavit',consumer_complaint:'Consumer Complaint – District Consumer Forum'};
+  const name=names[selDoc];
+  addUserMsg('Generate a '+name+' under Indian law ('+state+')');
+  showTyping();
+  try{
+    const d = await callBackend('/document',{docType:selDoc,state});
+    rmTyping();
+    hist.push({role:'user',content:'Generate: '+name});
+    hist.push({role:'assistant',content:d.content});
+    addDocMsg(d.content,name,state);
+  }catch(e){
+    rmTyping();
+    addAIMsg('⚠️ '+e.message);
+  }
+}
+</script>
+</body>
+</html>

@@ -289,24 +289,6 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t1);heigh
 </head>
 <body>
  
-<!-- API GATE -->
-<div class="gate" id="gate">
-  <div class="gate-box">
-    <div class="gate-seal">
-      <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
-        <path d="M11 1.5L2 6v4.5c0 4.9 3.5 9.5 9 10.75C16.5 20 20 15.4 20 10.5V6L11 1.5z" stroke="#C9A84C" stroke-width="1.1" fill="rgba(201,168,76,0.08)"/>
-        <path d="M7.5 11l2.5 2.5 4.5-4.5" stroke="#C9A84C" stroke-width="1.1" stroke-linecap="round"/>
-      </svg>
-    </div>
-    <h2>LexAI India v3</h2>
-    <p>Enter your Anthropic API key to access all 12 features. Key is held in memory only — never saved.</p>
-    <input class="gate-input" id="gateKey" type="password" placeholder="sk-ant-api03-..." onkeydown="if(event.key==='Enter')submitKey()">
-    <div class="gate-err" id="gateErr">Key must start with sk- and be at least 20 characters</div>
-    <button class="gate-btn" onclick="submitKey()">Connect to LexAI →</button>
-    <p class="gate-hint">Get your key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> · Free credits available</p>
-  </div>
-</div>
- 
 <!-- TOPBAR -->
 <div class="topbar">
   <div class="logo">
@@ -332,9 +314,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t1);heigh
     <div class="lang-btn active" id="lEn" onclick="setLang('en')">EN</div>
     <div class="lang-btn" id="lTa" onclick="setLang('ta')">தமிழ்</div>
   </div>
-  <div class="key-pill ml-auto" onclick="resetKey()" title="Click to change key">
-    <div class="kdot" id="kdot" style="background:var(--red)"></div>
-    <span id="klabel">No Key</span>
+  <div class="key-pill ml-auto" onclick="checkHealth()" title="Server connection status">
+    <div class="kdot" id="kdot" style="background:var(--amber)"></div>
+    <span id="klabel">Checking…</span>
   </div>
 </div>
  
@@ -500,7 +482,7 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t1);heigh
   <div class="modal">
     <div class="modal-hd"><h3>📷 Document Scanner & Analyzer</h3><button class="m-close" onclick="closeModal('scan')">✕</button></div>
     <div class="modal-bd">
-      <div class="scan-drop" id="scanDrop" onclick="document.getElementById('fileInput').click()" ondragover="ev.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')">
+      <div class="scan-drop" id="scanDrop" onclick="document.getElementById('fileInput').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')">
         <p style="font-size:22px;margin-bottom:.5rem">📄</p>
         <p><strong>Click to upload</strong> or drag a legal document here</p>
         <p style="font-size:11.5px;margin-top:.35rem;color:var(--t3)">Supports PDF, JPG, PNG · AI will explain key clauses instantly</p>
@@ -521,52 +503,46 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--t1);heigh
       <div class="fir-step"><div class="fir-num">1</div><div class="fir-content"><div class="fir-title">Describe what happened</div><div class="fir-body">Briefly describe the incident so I can identify the correct IPC/BNS sections to include in your FIR.</div><textarea class="fir-input" id="firDesc" rows="3" placeholder="e.g. My mobile phone was stolen at the bus stop on 15th March..."></textarea></div></div>
       <div class="fir-step"><div class="fir-num">2</div><div class="fir-content"><div class="fir-title">Which police station?</div><div class="fir-body">FIR must be filed at the station having jurisdiction over the place where the incident occurred.</div><textarea class="fir-input" id="firPS" rows="1" placeholder="e.g. Anna Nagar Police Station, Chennai"></textarea></div></div>
       <div class="fir-step"><div class="fir-num">3</div><div class="fir-content"><div class="fir-title">Your contact details</div><div class="fir-body">Name and phone number for the FIR record.</div><textarea class="fir-input" id="firContact" rows="1" placeholder="e.g. Ravi Kumar, 9876543210"></textarea></div></div>
+      <div id="firErr" style="font-size:12px;color:var(--red);margin-bottom:.5rem;display:none">Please describe the incident first.</div>
       <button class="modal-btn" onclick="generateFIR()">Generate FIR Draft →</button>
     </div>
   </div>
 </div>
  
 <script>
-let API_KEY='', lang='en', state='Tamil Nadu', area='Contract Law', mode='explain';
+const API_BASE='/api';
+let lang='en', state='Tamil Nadu', area='Contract Law', mode='explain';
 let hist=[], sessionData={queries:0,docs:0,quiz:0,history:[]};
 let recognition=null, isListening=false;
 let selDoc='rent_agreement';
 let quizData=[], quizIdx=0, quizScore=0, quizAnswered=false;
- 
-// ── KEY MANAGEMENT ──
-function submitKey(){
-  const v=document.getElementById('gateKey').value.trim();
-  const err=document.getElementById('gateErr');
-  if(!v.startsWith('sk-')||v.length<20){err.style.display='block';return;}
-  err.style.display='none';
-  API_KEY=v;
-  document.getElementById('gate').style.display='none';
-  document.getElementById('kdot').style.background='var(--green)';
-  document.getElementById('klabel').textContent=v.substring(0,12)+'…';
-  initQuiz();
+
+// ── SERVER HEALTH ──
+async function checkHealth(){
+  try{
+    const r=await fetch(API_BASE+'/health');
+    const d=await r.json();
+    if(d.status==='ok'){
+      document.getElementById('kdot').style.background=d.apiKeySet?'var(--green)':'var(--amber)';
+      document.getElementById('klabel').textContent=d.apiKeySet?'AI Ready':'Server Online';
+    }
+  }catch(e){
+    document.getElementById('kdot').style.background='var(--red)';
+    document.getElementById('klabel').textContent='Offline';
+  }
 }
-function resetKey(){
-  API_KEY='';
-  document.getElementById('gateKey').value='';
-  document.getElementById('gate').style.display='flex';
-  document.getElementById('kdot').style.background='var(--red)';
-  document.getElementById('klabel').textContent='No Key';
-}
- 
+
 // ── API ──
-// ── STREAMING API ──
-async function streamAPI(system, messages, onChunk){
-  if(!API_KEY){document.getElementById('gate').style.display='flex';throw new Error('No API key.');}
-  const r=await fetch('https://api.anthropic.com/v1/messages',{
+// ── STREAMING API (via backend) ──
+async function streamAPI(messages, onChunk){
+  const r=await fetch(API_BASE+'/chat/stream',{
     method:'POST',
-    headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-haiku-4-5',max_tokens:8192,stream:true,system,messages})
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({messages,lang,state,area,mode})
   });
   if(!r.ok){
-    const d=await r.json();
-    if(r.status===401){resetKey();throw new Error('Invalid API key.');}
-    if(r.status===429)throw new Error('Rate limit exceeded. Check console.anthropic.com.');
-    throw new Error(d?.error?.message||'API error '+r.status);
+    const d=await r.json().catch(()=>({}));
+    throw new Error(d?.error||'API error '+r.status);
   }
   const reader=r.body.getReader();
   const dec=new TextDecoder();
@@ -584,32 +560,30 @@ async function streamAPI(system, messages, onChunk){
       if(!data||data==='[DONE]') continue;
       try{
         const ev=JSON.parse(data);
-        if(ev.type==='content_block_delta'&&ev.delta?.type==='text_delta'){
-          full+=ev.delta.text;
+        if(ev.type==='delta'&&ev.text){
+          full+=ev.text;
           onChunk(full);
         }
-        if(ev.type==='message_stop') return full;
-      }catch(e){}
+        if(ev.type==='error') throw new Error(ev.message||'Streaming error');
+        if(ev.type==='done') return full;
+      }catch(e){
+        if(e.message&&e.message!=='Unexpected end of JSON input') throw e;
+      }
     }
   }
   return full;
 }
- 
-// Non-streaming fallback for doc/FIR generation (needs full text at once)
-async function callAPI(system,messages){
-  if(!API_KEY){document.getElementById('gate').style.display='flex';throw new Error('No API key.');}
-  const r=await fetch('https://api.anthropic.com/v1/messages',{
+
+// Non-streaming helper via backend
+async function callBackend(endpoint, body){
+  const r=await fetch(API_BASE+endpoint,{
     method:'POST',
-    headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model:'claude-haiku-4-5',max_tokens:8192,system,messages})
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)
   });
-  const d=await r.json();
-  if(!r.ok){
-    if(r.status===401){resetKey();throw new Error('Invalid API key.');}
-    if(r.status===429)throw new Error('Rate limit exceeded. Check console.anthropic.com.');
-    throw new Error(d?.error?.message||'API error '+r.status);
-  }
-  return d.content[0].text;
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(d?.error||'Server error '+r.status);
+  return d;
 }
  
 // Create a streaming bubble — returns the raw text div
@@ -769,7 +743,7 @@ async function send(){
   raw.textContent='▋';
   try{
     let full='';
-    await streamAPI(buildSys(),hist,(acc)=>{
+    await streamAPI(hist,(acc)=>{
       full=acc;raw.textContent=acc+'▋';c.scrollTop=c.scrollHeight;
     });
     bub.innerHTML=parse(full);
@@ -780,7 +754,7 @@ async function send(){
   c.scrollTop=c.scrollHeight;
   btn.disabled=false;inp.focus();
 }
- 
+
 // ── DOCUMENT ──
 function openModal(id){document.getElementById(id+'Modal').classList.add('open');}
 function closeModal(id){document.getElementById(id+'Modal').classList.remove('open');}
@@ -790,16 +764,14 @@ async function genDoc(){
   const names={rent_agreement:'Residential Rent Agreement (11-Month)',nda:'Non-Disclosure Agreement',legal_notice:'Legal Notice',employment_offer:'Employment Offer Letter',affidavit:'General Affidavit',consumer_complaint:'Consumer Complaint – District Consumer Forum'};
   const name=names[selDoc];
   addUser('Generate a '+name+' under Indian law ('+state+')');
-  const userMsg='Generate a complete professional '+name+' template for '+state+', India. Include all clauses, [FIELD] placeholders, applicable Indian acts, and DOCUMENT NOTES (stamp duty, registration, execution for '+state+'). Start directly with the document.';
   showTyping();
-  const sys='You are LexAI India, legal document specialist. Generate complete Indian legal templates. Mark fields as [FIELD_NAME]. Add DOCUMENT NOTES at end: governing laws, stamp duty for '+state+', registration, witnesses, notarization. No preamble.';
   try{
-    const txt=await callAPI(sys,[{role:'user',content:userMsg}]);
-    rmTyping();hist.push({role:'user',content:userMsg});hist.push({role:'assistant',content:txt});
-    sessionData.docs++;updateDash();addDocMsg(txt,name);
+    const d=await callBackend('/document',{docType:selDoc,state});
+    rmTyping();hist.push({role:'user',content:'Generate: '+name});hist.push({role:'assistant',content:d.content});
+    sessionData.docs++;updateDash();addDocMsg(d.content,name);
   }catch(e){rmTyping();addAI('⚠️ '+e.message);}
 }
- 
+
 // ── DOCUMENT SCANNER ──
 function handleFileUpload(input){
   const file=input.files[0];if(!file)return;
@@ -813,29 +785,29 @@ function handleFileUpload(input){
     try{
       const b64=e.target.result.split(',')[1];
       const isImg=file.type.startsWith('image/');
-      const msgs=isImg?[{role:'user',content:[{type:'image',source:{type:'base64',media_type:file.type,data:b64}},{type:'text',text:'Analyze this legal document. Identify: 1) Document type 2) Key clauses and obligations 3) Red flags or unfair terms 4) Missing protections 5) Explain each point in plain language. Use [WARNING] for red flags, [RIGHTS] for user protections, [STEPS] for recommended actions.'}]}]:[{role:'user',content:'Analyze this legal document and explain: 1) Document type 2) Key clauses 3) Red flags 4) Missing protections 5) Plain language summary. Use [WARNING] [RIGHTS] [STEPS] tags.'}];
-      const sys='You are LexAI India, expert legal document analyzer under Indian law. Analyze uploaded legal documents and explain them clearly to non-lawyers. Flag problematic clauses, missing protections, and advise on next steps.';
-      const reply=await callAPI(sys,msgs);
-      rmTyping();hist.push({role:'assistant',content:reply});addAI(reply);
+      const msgs=isImg?[{role:'user',content:[{type:'image',source:{type:'base64',media_type:file.type,data:b64}},{type:'text',text:'Analyze this legal document. Identify: 1) Document type 2) Key clauses and obligations 3) Red flags or unfair terms 4) Missing protections 5) Explain each point in plain language. Use [WARNING] for red flags, [RIGHTS] for user protections, [STEPS] for recommended actions.'}]}]:[{role:'user',content:'Analyze this legal document ('+file.name+') and explain: 1) Document type 2) Key clauses 3) Red flags 4) Missing protections 5) Plain language summary. Use [WARNING] [RIGHTS] [STEPS] tags.'}];
+      const d=await callBackend('/chat',{messages:msgs,lang,state,area,mode:'scan'});
+      rmTyping();hist.push({role:'assistant',content:d.reply});addAI(d.reply);
     }catch(e){rmTyping();addAI('⚠️ '+e.message);}
   };
   reader.readAsDataURL(file);
 }
- 
+
 // ── FIR GUIDE ──
 async function generateFIR(){
   const desc=document.getElementById('firDesc').value.trim();
   const ps=document.getElementById('firPS').value.trim();
   const contact=document.getElementById('firContact').value.trim();
-  if(!desc){alert('Please describe the incident.');return;}
+  const errEl=document.getElementById('firErr');
+  if(!desc){if(errEl)errEl.style.display='block';return;}
+  if(errEl)errEl.style.display='none';
   closeModal('fir');
   addUser('Generate FIR draft: '+desc.substring(0,80)+'…');
   showTyping();
-  const sys='You are LexAI India, expert in Indian criminal law (BNS 2023, BNSS 2023). Generate a complete FIR draft with correct section numbers, format, and step-by-step filing instructions.';
   const userMsg=`Generate a complete FIR (First Information Report) draft for the following:\n\nIncident: ${desc}\nPolice Station: ${ps||'[Police Station Name]'}\nComplainant: ${contact||'[Your Name & Phone]'}\nState: ${state}\n\nInclude:\n1. The exact FIR draft in proper format\n2. Applicable BNS/IPC sections with names\n3. Step-by-step instructions to file it\n4. What to do if police refuse to register\n5. [STEPS] for follow-up after filing\n6. [WARNING] for common mistakes to avoid`;
   try{
-    const reply=await callAPI(sys,[{role:'user',content:userMsg}]);
-    rmTyping();hist.push({role:'user',content:userMsg});hist.push({role:'assistant',content:reply});addAI(reply);
+    const d=await callBackend('/chat',{messages:[{role:'user',content:userMsg}],lang,state,area,mode:'fir'});
+    rmTyping();hist.push({role:'user',content:userMsg});hist.push({role:'assistant',content:d.reply});addAI(d.reply);
   }catch(e){rmTyping();addAI('⚠️ '+e.message);}
 }
  
@@ -1000,6 +972,8 @@ function answerQuiz(i){
   document.getElementById('qNext').style.display='block';
 }
 function nextQ(){quizIdx++;quizAnswered=false;renderQuiz();}
+initQuiz();
+checkHealth();
 </script>
 </body>
 </html>
