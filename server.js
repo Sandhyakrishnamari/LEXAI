@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════
 //  LexAI India — Backend Server
-//  Express + Anthropic SDK | Node.js 18+
+//  Express + Gemini / Anthropic + Cloud SQL PostgreSQL (pgvector)
 // ═══════════════════════════════════════════════════════════════
 const path       = require('path');
 const express    = require('express');
@@ -12,28 +12,35 @@ const rateLimit  = require('express-rate-limit');
 const config          = require('./config');
 const chatRoute       = require('./routes/chat');
 const documentRoute   = require('./routes/document');
+const quizRoute       = require('./routes/quiz');
 const healthRoute     = require('./routes/health');
-const { errorHandler } = require('./middleware/errorHandler');
+const dbApiRoute      = require('./src/routes/dbApi.ts').default;
+const { errorHandler }    = require('./middleware/errorHandler');
+const { getActiveProvider } = require('./config/ai');
 
 // ── Validate env ──────────────────────────────────────────────
-if (!config.anthropicApiKey) {
-  console.warn('⚠️  ANTHROPIC_API_KEY is not set in .env — AI endpoints will return 503 until configured.');
+const activeProvider = getActiveProvider();
+if (!activeProvider.provider) {
+  console.warn('⚠️  No AI API key set (GEMINI_API_KEY or ANTHROPIC_API_KEY) — AI endpoints will return 503 until configured.');
 }
 
 const app = express();
+app.set('trust proxy', 1);
 
 // ── Security headers ──────────────────────────────────────────
 app.use(helmet({
   contentSecurityPolicy: false,
   crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: false,
   xFrameOptions: false,
 }));
 
 // ── CORS ──────────────────────────────────────────────────────
 app.use(cors({
-  origin:      true,
-  methods:     ['GET', 'POST'],
-  credentials: true,
+  origin:         true,
+  methods:        ['GET', 'POST', 'PATCH', 'DELETE'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  credentials:    true,
 }));
 
 // ── Body parsing ──────────────────────────────────────────────
@@ -58,6 +65,16 @@ app.use('/api/', limiter);
 app.use('/api/health',   healthRoute);
 app.use('/api/chat',     chatRoute);
 app.use('/api/document', documentRoute);
+app.use('/api/quiz',     quizRoute);
+app.use('/api',          dbApiRoute);
+
+// ── Firebase Browser SDK (allowlisted 2 files) ───────────────
+app.get('/vendor/firebase/firebase-app-compat.js', (req, res) => {
+  res.sendFile(path.join(__dirname, 'node_modules/firebase/firebase-app-compat.js'));
+});
+app.get('/vendor/firebase/firebase-auth-compat.js', (req, res) => {
+  res.sendFile(path.join(__dirname, 'node_modules/firebase/firebase-auth-compat.js'));
+});
 
 // ── Static Frontend ───────────────────────────────────────────
 app.get('/', (req, res) => {
@@ -83,7 +100,7 @@ app.listen(PORT, '0.0.0.0', () => {
   ╔══════════════════════════════════════════╗
   ║        LexAI India — Backend             ║
   ║  ⚡  http://0.0.0.0:${PORT}                ║
-  ║  🤖  Model : ${config.model}    ║
+  ║  🤖  Model : ${activeProvider.model || config.geminiModel}    ║
   ║  🌍  Env   : ${config.nodeEnv.padEnd(12)}              ║
   ╚══════════════════════════════════════════╝
   `);

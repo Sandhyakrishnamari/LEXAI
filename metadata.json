@@ -1,0 +1,6 @@
+{
+  "name": "LexAI India",
+  "description": "AI-powered Indian legal guidance chatbot, document generator, scanner, and FIR assistant.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

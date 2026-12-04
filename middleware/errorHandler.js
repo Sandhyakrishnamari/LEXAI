@@ -1,28 +1,26 @@
 // ── Centralised Error Handler ─────────────────────────────────
+const { redactSecrets } = require('../config/ai');
 
 function errorHandler(err, req, res, next) {
-  console.error(`[${new Date().toISOString()}] ERROR:`, err.message);
+  const code = err.statusCode || err.status;
+  const safeLogMsg = redactSecrets(err.internalReason || err.message || 'Unknown error');
 
-  // Anthropic API errors
-  if (err.status) {
-    const statusMap = {
-      400: 'Bad request to AI API',
-      401: 'Invalid Anthropic API key — check server .env',
-      429: 'Anthropic rate limit or quota exceeded. Try again shortly.',
-      500: 'Anthropic server error. Please retry.',
-      529: 'Anthropic API overloaded. Please retry in a moment.',
-    };
-    return res.status(err.status).json({
-      error: statusMap[err.status] || err.message,
-      type:  err.error?.type || 'api_error',
+  if (code === 503 || code === 429) {
+    console.warn(`[${new Date().toISOString()}] WARN (${code}):`, safeLogMsg);
+  } else {
+    console.error(`[${new Date().toISOString()}] ERROR (${code || 500}):`, safeLogMsg);
+  }
+
+  if (code) {
+    return res.status(code).json({
+      error: redactSecrets(err.message || 'AI API error'),
+      type:  err.code || err.error?.type || 'api_error',
     });
   }
 
-  // Generic
   res.status(500).json({
-    error: process.env.NODE_ENV === 'production'
-      ? 'Internal server error'
-      : err.message,
+    error: 'Internal server error',
+    type: 'internal_error',
   });
 }
 
